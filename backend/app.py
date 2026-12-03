@@ -47,7 +47,18 @@ def check():
     
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok"})
+    conn = connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM leaked_hashes")
+            print(f"W bazie jest {cur.fetchone()[0]} hashy", flush=True)
+        conn.close()
+        return jsonify({"status": "ok"})
+    except conn.Error as e:
+        return jsonify({"error": e}), 503
+
+        
+    
     
 if __name__ == "__main__":
     # 0.0.0.0 = nasłuchuj na wszystkich interfejsach kontenera, nie tylko na jego localhost
