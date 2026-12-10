@@ -8,6 +8,8 @@ RUN htmlhint index.html
 
 # --- Etap 2: obraz końcowy - sam nginx i pliki strony ---
 FROM nginx:alpine
+# Łączy obraz w GHCR z repozytorium projektu (uprawnienia pakietu dziedziczone z repozytorium)
+LABEL org.opencontainers.image.source="https://github.com/bartvla/breach-checker"
 LABEL maintainer="student.student@student.com"
 COPY --from=lint /site/ /usr/share/nginx/html/
 COPY nginx.conf /etc/nginx/conf.d/default.conf
