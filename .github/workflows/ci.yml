@@ -39,9 +39,9 @@ jobs:
       - name: Logowanie do GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Budowanie obrazu produkcyjnego
-        run: docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" backend
+        run: docker build -t "$IMAGE:$GITHUB_SHA" backend
       - name: Publikacja
-        run: docker push --all-tags "$IMAGE"
+        run: docker push $IMAGE:$GITHUB_SHA
   # Frontend nie ma osobnego joba testowego: etap "lint" (htmlhint) jest częścią budowania obrazu,
   # więc błąd w HTML-u przerywa docker build i publikacja się nie wykonuje
   build-frontend:
@@ -91,3 +91,18 @@ jobs:
       - name: Logi przy błędzie
         if: failure()
         run: docker compose logs
+  promote:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions: 
+      contents: read
+      packages: write
+    steps: 
+      - name: Logowanie do GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Tag latest dla zweryfikowanych obrazów
+        run: |
+          for NAME in backend frontend; do
+            IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/breach-checker-$NAME"
+            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$GITHUB_SHA"
+          done
